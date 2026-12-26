@@ -11,6 +11,8 @@ npm install
 npm run dev
 ```
 
+Si `.env` tiene `DATABASE_URL`, lo que hagas se guarda en Neon. Sin ella se usa una base local en la carpeta `datos/`.
+
 La terminal muestra las direcciones y la clave de revisión, que se guarda en `.env`.
 
 1. En `/alta/` el dueño registra su negocio y recibe un enlace privado para cambiar sus precios.
@@ -27,12 +29,11 @@ Los negocios de `src/data/negocios.json` son ficticios. Se ocultan en cada servi
 
 ## Publicarlo después en Vercel
 
-En Vercel el disco no se conserva, así que hace falta una base de datos libSQL externa, por ejemplo Turso. Variables:
+Variables que hay que definir:
 
 | Variable | Uso |
 | --- | --- |
-| `DATABASE_URL` | Dirección de la base de datos. En tu computadora se usa `datos.db`. |
-| `DATABASE_TOKEN` | Acceso a la base de datos. |
+| `DATABASE_URL` | Dirección de la base en Neon, con su contraseña. Nunca va en el código. |
 | `ADMIN_PASSWORD` | Clave de `/admin/`, de 16 caracteres o más. |
 | `SITE_URL` | Tu dominio, cuando lo tengas. |
 

@@ -3,5 +3,4 @@ dist/
 .astro/
 .vercel/
 .env*
-*.db
-*.db-*
+/datos/

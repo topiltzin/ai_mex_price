@@ -3,7 +3,6 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 
 const PUERTO = 4398;
@@ -11,7 +10,7 @@ const SITIO = `http://localhost:${PUERTO}`;
 const CLAVE = 'clave-de-prueba-123456';
 const carpeta = mkdtempSync(join(tmpdir(), 'precios-'));
 const servidor = spawn(process.execPath, ['dist/server/entry.mjs'], {
-  env: { ...process.env, HOST: 'localhost', PORT: String(PUERTO), DATABASE_URL: pathToFileURL(join(carpeta, 'prueba.db')).href, DATABASE_TOKEN: '', ADMIN_PASSWORD: CLAVE },
+  env: { ...process.env, HOST: 'localhost', PORT: String(PUERTO), DATABASE_URL: '', DATOS_DIR: join(carpeta, 'datos'), ADMIN_PASSWORD: CLAVE },
   stdio: ['ignore', 'ignore', 'inherit'],
 });
 

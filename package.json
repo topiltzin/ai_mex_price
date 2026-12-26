@@ -15,7 +15,8 @@
   "dependencies": {
     "@astrojs/node": "^11.2.2",
     "@astrojs/vercel": "^12.0.3",
-    "@libsql/client": "^0.18.0",
+    "@electric-sql/pglite": "^0.6.4",
+    "@neondatabase/serverless": "^1.2.2",
     "astro": "^7.5.3"
   }
 }
