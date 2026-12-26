@@ -1,9 +1,10 @@
 // Levanta el sitio construido con una base vacía y recorre alta, revisión, publicación y cambio de precios.
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 
 const PUERTO = 4398;
 const SITIO = `http://localhost:${PUERTO}`;
@@ -62,7 +63,7 @@ try {
   const antes = await recorrer();
   for (const [ruta, html] of antes) if (html.includes('<html')) {
     assert(html.includes('content="noindex"'), `${ruta}: falta noindex`);
-    if (ruta !== '/alta/') assert(html.includes('Datos de ejemplo'), `${ruta}: falta el aviso`);
+    if (!['/alta/', '/privacidad/'].includes(ruta)) assert(html.includes('Datos de ejemplo'), `${ruta}: falta el aviso`);
   }
   assert(!(await texto('/sitemap.xml')).includes('<loc>'));
   for (const ruta of ['/negocios/nada/', '/puebla/nada/', '/puebla/electricistas/destapar-drenaje/', '/api/servicios/nada.json', '/alta/editar/nada/']) assert.equal((await pedir(ruta)).status, 404, ruta);
@@ -127,6 +128,69 @@ try {
   await enviar('/admin/', { ...(await primero()), accion: 'aprobar' }, auth);
   assert.equal(await minimo(), 1400);
 
+  // Cotización por MCP, con los clientes actuales y los anteriores.
+  const base = { ...ALTA, 'min-destapar-drenaje': '1000', 'max-destapar-drenaje': '2000' };
+  for (const [cambio, esperado] of [[{ visita: 'mucho' }, 'costo en pesos'], [{ urgente: '900' }, 'porcentaje entre 1 y 200']]) {
+    assert((await (await enviar(enlace, { ...base, cotiza: 'si', ...cambio })).text()).includes(esperado));
+  }
+  const conectar = async (mode) => {
+    const c = new Client({ name: 'prueba', version: '1.0.0' }, { versionNegotiation: { mode } });
+    await c.connect(new StreamableHTTPClientTransport(new URL('/mcp', SITIO)));
+    return c;
+  };
+  const cotizar = (c, args) => c.callTool({ name: 'pedir_cotizacion', arguments: { servicio: 'destapar-drenaje', ...args } });
+  const NEGOCIO = 'plomeria-pena-hijos';
+  let agente = await conectar('legacy');
+  assert((await cotizar(agente, { negocio: NEGOCIO })).isError, 'cotizó sin permiso del dueño');
+  const sinPermiso = (await cotizar(agente, {})).structuredContent;
+  assert.deepEqual([sinPermiso.cotizaciones.length, sinPermiso.solo_rango[0].negocio], [0, NEGOCIO]);
+  await agente.close();
+
+  assert.equal((await enviar(enlace, { ...base, cotiza: 'si', visita: '150', urgente: '30' })).status, 303);
+  await enviar('/admin/', { ...(await primero()), accion: 'aprobar' }, auth);
+  agente = await conectar('auto');
+  assert.deepEqual((await agente.listTools()).tools.map((x) => x.name).sort(), ['buscar_negocios', 'consultar_cotizacion', 'pedir_cotizacion']);
+  const busqueda = async (zona) => (await agente.callTool({ name: 'buscar_negocios', arguments: { servicio: 'destapar-drenaje', zona } })).structuredContent.ofertas;
+  assert.equal((await busqueda('la paz'))[0].acepta_cotizacion, true);
+  assert.equal((await busqueda('Amozoc')).length, 0);
+  const [q] = (await cotizar(agente, { cantidad: 2, urgente: true, zona: 'Amozoc', detalles: 'WC <b>tapado</b>' })).structuredContent.cotizaciones;
+  // (1000 x 2) + 30% + 150 y (2000 x 2) + 30% + 150
+  assert.deepEqual([q.precio_min, q.precio_max, q.estado, q.precio_final, q.es_ejemplo], [2750, 5350, 'preliminar', null, false]);
+  assert(q.condiciones.some((x) => x.includes('Amozoc')) && !q.detalles.includes('<') && q.contacto.includes(q.folio));
+  assert((await cotizar(agente, { cantidad: 0 }).catch(() => ({ isError: true }))).isError);
+  assert((await cotizar(agente, { servicio: 'pintar' }).catch(() => ({ isError: true }))).isError);
+
+  // El dueño responde una sola vez y el agente ve el precio final.
+  const panel = `${enlace}cotizaciones/`;
+  assert((await texto(enlace)).includes('1 por responder') && (await texto(panel)).includes(q.folio));
+  assert.equal((await enviar(panel, { folio: q.folio, accion: 'confirmar', precio: '' })).status, 400);
+  assert.equal((await enviar(panel, { folio: q.folio, accion: 'confirmar', precio: '$3,100', mensaje: 'Voy mañana' })).status, 303);
+  assert.equal((await enviar(panel, { folio: q.folio, accion: 'rechazar' })).status, 400);
+  const final = (await agente.callTool({ name: 'consultar_cotizacion', arguments: { folio: q.folio } })).structuredContent;
+  assert.deepEqual([final.estado, final.precio_final, final.mensaje_del_negocio], ['confirmada', 3100, 'Voy mañana']);
+  assert((await agente.callTool({ name: 'consultar_cotizacion', arguments: { folio: 'COT-NADA' } })).isError);
+  await agente.close();
+
+  // Lo mismo por HTTP. Otro dueño no puede responder una cotización ajena, y un ejemplo se marca como tal.
+  const http = (cuerpo) => pedir('/api/cotizaciones', { method: 'POST', body: JSON.stringify(cuerpo), headers: { 'content-type': 'application/json' } });
+  assert.equal((await http({ servicio: 'nada' })).status, 400);
+  assert.equal((await http({ servicio: 'destapar-drenaje', negocio: 'nadie' })).status, 422);
+  assert.equal((await http({ servicio: 'destapar-drenaje', negocio: 'plomeria-ejemplo-dos' })).status, 422);
+  const ajena = (await (await http({ servicio: 'instalar-lampara', cantidad: 3 })).json()).cotizaciones[0];
+  assert.deepEqual([ajena.es_ejemplo, ajena.precio_min, ajena.precio_max, ajena.contacto], [true, 600, 1350, null]);
+  assert.equal((await enviar(panel, { folio: ajena.folio, accion: 'confirmar', precio: '1' })).status, 400);
+  assert.equal((await datos(`/api/cotizaciones/${ajena.folio}.json`)).estado, 'preliminar');
+  assert.equal((await pedir('/api/cotizaciones/COT-NADA.json')).status, 404);
+  assert.equal((await datos('/openapi.json')).paths['/api/cotizaciones'].post.operationId, 'pedirCotizacion');
+  let limite;
+  for (let i = 0; i < 65 && limite !== 422; i++) limite = (await http({ servicio: 'instalar-lampara', negocio: 'electricista-ejemplo-uno' })).status;
+  assert.equal(limite, 422, 'no hay límite diario');
+
+  // Cada pregunta de prueba tiene una página que la responde.
+  const preguntas = readFileSync('docs/preguntas.csv', 'utf8').trim().split(/\r?\n/).slice(1);
+  assert.equal(preguntas.length, 20);
+  for (const l of preguntas) assert.equal((await pedir(l.match(/,(\/[^,]*),/)[1])).status, 200, l);
+
   const despues = await recorrer();
 
   // Enlace nuevo, nombre repetido, rechazo y borrado.
@@ -139,10 +203,11 @@ try {
   assert.equal((await pedir(otra)).status, 404);
   assert.equal((await pedir(FICHA)).status, 200);
   await enviar('/admin/', { id, accion: 'borrar' }, auth);
+  assert.equal((await pedir(`/api/cotizaciones/${q.folio}.json`)).status, 404, 'quedaron cotizaciones de un negocio borrado');
   assert.equal((await pedir(FICHA)).status, 404);
 
   const maximo = Math.max(...[...despues].filter(([, h]) => h.includes('<html')).map(([, h]) => Buffer.byteLength(h)));
-  console.log(`OK: ${despues.size} direcciones sin enlaces rotos, máximo ${(maximo / 1000).toFixed(1)} KB por página; alta, revisión, publicación, cambios y borrado funcionan.`);
+  console.log(`OK: ${despues.size} direcciones sin enlaces rotos, máximo ${(maximo / 1000).toFixed(1)} KB por página; alta, revisión, publicación, cambios, cotización entre agentes y borrado funcionan.`);
 } finally {
   servidor.kill();
   await new Promise((r) => (servidor.exitCode === null && servidor.signalCode === null ? servidor.once('exit', r) : r()));

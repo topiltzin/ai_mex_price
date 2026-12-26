@@ -29,7 +29,7 @@ async function abrir(): Promise<Consulta> {
 
 async function conectar() {
   const consultar = await abrir();
-  const [{ existe }] = await consultar("SELECT to_regclass('negocios') IS NOT NULL AS existe");
+  const [{ existe }] = await consultar("SELECT to_regclass('cotizaciones') IS NOT NULL AS existe");
   if (!existe) {
     await consultar(`CREATE TABLE IF NOT EXISTS negocios (
       id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -37,6 +37,15 @@ async function conectar() {
       llave TEXT NOT NULL UNIQUE,
       publicada TEXT,
       pendiente TEXT,
+      creado TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`);
+    await consultar(`CREATE TABLE IF NOT EXISTS cotizaciones (
+      folio TEXT PRIMARY KEY,
+      negocio TEXT NOT NULL,
+      datos TEXT NOT NULL,
+      estado TEXT NOT NULL DEFAULT 'preliminar',
+      precio_final INTEGER,
+      mensaje TEXT,
       creado TIMESTAMPTZ NOT NULL DEFAULT now()
     )`);
   }
@@ -102,10 +111,47 @@ export async function rechazar(id: number) {
   await consulta('UPDATE negocios SET pendiente = NULL WHERE id = $1', [id]);
 }
 
-export const borrar = (id: number) => consulta('DELETE FROM negocios WHERE id = $1', [id]);
+export async function borrar(id: number) {
+  await consulta('DELETE FROM cotizaciones WHERE negocio = (SELECT slug FROM negocios WHERE id = $1)', [id]);
+  await consulta('DELETE FROM negocios WHERE id = $1', [id]);
+}
 
 export async function renovarLlave(id: number): Promise<string> {
   const llave = nuevaLlave();
   await consulta('UPDATE negocios SET llave = $1 WHERE id = $2', [huella(llave), id]);
   return llave;
+}
+
+export interface FilaCotizacion { folio: string; negocio: string; datos: string; estado: string; precio_final: number | null; mensaje: string | null; creado: Date }
+const cotizacion = (f: Fila) => ({ ...f, creado: new Date(String(f.creado)) }) as FilaCotizacion;
+
+const MAX_DIARIAS = 60;
+
+/** Guarda la cotización, salvo que el negocio ya haya recibido demasiadas hoy. Las de más de 90 días se borran. */
+export async function guardarCotizacion(negocio: string, datos: string): Promise<FilaCotizacion | null> {
+  await consulta("DELETE FROM cotizaciones WHERE creado < now() - interval '90 days'");
+  // El folio da acceso a la cotización, así que no se puede adivinar.
+  const folio = `COT-${randomBytes(8).toString('hex').toUpperCase()}`;
+  const [f] = await consulta(`INSERT INTO cotizaciones (folio, negocio, datos)
+    SELECT $1::text, $2::text, $3::text
+    WHERE (SELECT count(*) FROM cotizaciones WHERE negocio = $2::text AND creado > now() - interval '1 day') < ${MAX_DIARIAS}
+    RETURNING *`, [folio, negocio, datos]);
+  return f ? cotizacion(f) : null;
+}
+
+export async function cotizacionPorFolio(folio: string) {
+  const [f] = await consulta('SELECT * FROM cotizaciones WHERE folio = $1', [folio]);
+  return f ? cotizacion(f) : null;
+}
+
+export async function cotizacionesDe(negocio: string) {
+  return (await consulta("SELECT * FROM cotizaciones WHERE negocio = $1 ORDER BY estado = 'preliminar' DESC, creado DESC LIMIT 100", [negocio])).map(cotizacion);
+}
+
+/** Solo responde el negocio dueño de la cotización, una sola vez y dentro de la vigencia. */
+export async function responderCotizacion(folio: string, negocio: string, estado: 'confirmada' | 'rechazada', precioFinal: number | null, mensaje: string, dias: number) {
+  const r = await consulta(`UPDATE cotizaciones SET estado = $3, precio_final = $4, mensaje = $5
+    WHERE folio = $1 AND negocio = $2 AND estado = 'preliminar' AND creado > now() - make_interval(days => $6) RETURNING folio`,
+    [folio, negocio, estado, precioFinal, mensaje || null, dias]);
+  return r.length > 0;
 }

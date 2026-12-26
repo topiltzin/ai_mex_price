@@ -2,7 +2,7 @@
   {
     "slug": "plomeria-ejemplo-uno", "nombre": "Plomería Ejemplo Uno", "ejemplo": true, "oficio": "plomeros",
     "descripcion": "Negocio ficticio que muestra cómo se verá una ficha.",
-    "zonas": ["Centro", "La Paz", "Huexotitla"], "horario": "Lunes a sábado, 9:00 a 18:00", "whatsapp": null, "actualizado": "2026-12-26",
+    "zonas": ["Centro", "La Paz", "Huexotitla"], "horario": "Lunes a sábado, 9:00 a 18:00", "whatsapp": null, "cotiza": { "visita": 150, "urgente": 30 }, "actualizado": "2026-12-26",
     "precios": [
       { "servicio": "destapar-drenaje", "min": 400, "max": 900, "nota": "El precio sube si hay que romper piso." },
       { "servicio": "reparar-fuga-de-agua", "min": 350, "max": 800 },
@@ -21,7 +21,7 @@
   {
     "slug": "electricista-ejemplo-uno", "nombre": "Electricista Ejemplo Uno", "ejemplo": true, "oficio": "electricistas",
     "descripcion": "Negocio ficticio que muestra cómo se verá una ficha.",
-    "zonas": ["Centro", "Amalucan"], "horario": "Lunes a viernes, 9:00 a 19:00", "whatsapp": null, "actualizado": "2026-12-26",
+    "zonas": ["Centro", "Amalucan"], "horario": "Lunes a viernes, 9:00 a 19:00", "whatsapp": null, "cotiza": {}, "actualizado": "2026-12-26",
     "precios": [
       { "servicio": "instalar-contacto-o-apagador", "min": 150, "max": 300 },
       { "servicio": "reparar-corto-circuito", "min": 400, "max": 1200, "nota": "Incluye revisión." },

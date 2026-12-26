@@ -1,0 +1,34 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITIO, cargarCatalogo } from '../lib/datos';
+import { responsable } from '../lib/responsable';
+const r = responsable();
+const { sitioIndexable } = await cargarCatalogo();
+---
+<Base titulo={`Aviso de privacidad | ${SITIO}`} descripcion={`Cómo usa ${SITIO} los datos de los negocios registrados.`} indexable={sitioIndexable && r !== null} ejemplo={false}>
+  <h1>Aviso de privacidad</h1>
+  {!r && <p class="aviso">Borrador. Faltan los datos del responsable, y las altas no se abren en internet hasta completarlos.</p>}
+  <h2>Quién es responsable</h2>
+  <p>{r ? `${r.nombre}, con domicilio en ${r.domicilio}, es responsable de los datos personales que se entregan en ${SITIO}. Contacto: ${r.correo}.`
+    : '[Nombre], con domicilio en [domicilio], es responsable de los datos personales que se entregan en este sitio. Contacto: [correo].'}</p>
+  <h2>Qué datos usamos</h2>
+  <p>De quien registra un negocio: nombre del negocio, número de WhatsApp, zonas de trabajo, horario, descripción y precios. No pedimos datos sensibles.</p>
+  <p>De quien pide una cotización: servicio, cantidad, zona, urgencia y una descripción del trabajo. Pedimos no incluir nombres, teléfonos ni domicilios.</p>
+  <h2>Para qué los usamos</h2>
+  <ul>
+    <li>Revisar que el negocio sea real, lo que puede incluir escribirte por WhatsApp.</li>
+    <li>Publicar tus datos, incluido tu WhatsApp, en este sitio y en formatos que leen buscadores y asistentes de IA. Esto requiere tu consentimiento, que das al registrarte.</li>
+    <li>Calcular presupuestos preliminares con tus precios, solo si activas esa opción.</li>
+  </ul>
+  <p>Lo que se publica es visible para cualquiera. Buscadores y asistentes de IA pueden conservar copias que no controlamos.</p>
+  <h2>Cómo limitar su uso</h2>
+  <p>Con tu enlace privado puedes cambiar tus datos y desactivar las cotizaciones. También puedes pedir que retiremos tu negocio del sitio.</p>
+  <h2>Tus derechos</h2>
+  <p>Puedes pedir acceso, rectificación, cancelación u oposición sobre tus datos, o retirar tu consentimiento, escribiendo a {r ? <a href={`mailto:${r.correo}`}>{r.correo}</a> : '[correo]'}. Indica el nombre del negocio, qué necesitas y cómo acreditas que es tuyo. Respondemos en un máximo de 20 días y, si procede, lo hacemos efectivo en los 15 días siguientes.</p>
+  <h2>Cuánto tiempo los guardamos</h2>
+  <p>Los datos del negocio se guardan mientras esté registrado. Las cotizaciones se borran después de 90 días.</p>
+  <h2>Dónde se guardan</h2>
+  <p>Usamos proveedores de alojamiento y base de datos que pueden tener servidores fuera de México y que tratan los datos por encargo nuestro.</p>
+  <h2>Cambios a este aviso</h2>
+  <p>Publicaremos cualquier cambio en esta página. Última actualización: 26 de diciembre de 2026.</p>
+</Base>

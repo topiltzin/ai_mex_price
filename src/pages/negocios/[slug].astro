@@ -25,6 +25,7 @@ const jsonld = n.ejemplo ? undefined : {
   <dl>
     <dt>Zonas</dt><dd>{n.zonas.join(', ')}</dd>
     <dt>Horario</dt><dd>{n.horario}</dd>
+    {n.cotiza && <><dt>Cotización</dt><dd>Acepta solicitudes de asistentes de IA</dd></>}
     <dt>Actualizado</dt><dd>{fecha(n.actualizado)}</dd>
   </dl>
   <p>{wa ? <a class="boton" href={wa}>Pedir presupuesto por WhatsApp</a> : <span class="nota">Aquí irá el botón de WhatsApp de un negocio real.</span>}</p>

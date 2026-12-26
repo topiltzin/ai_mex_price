@@ -1,7 +1,11 @@
 ---
+import { getSecret } from 'astro:env/server';
 import { SITIO, AVISO_EJEMPLO, AVISO_PRECIO } from '../lib/datos';
 interface Props { titulo: string; descripcion: string; indexable: boolean; ejemplo?: boolean; alternoMd?: string; alternoJson?: string; jsonld?: object }
 const { titulo, descripcion, indexable, ejemplo = !indexable, alternoMd, alternoJson, jsonld } = Astro.props;
+// Códigos para demostrar a Google y Bing que el sitio es tuyo.
+const google = getSecret('GOOGLE_VERIFICACION');
+const bing = getSecret('BING_VERIFICACION');
 const canonica = new URL(Astro.url.pathname.replace(/\/?$/, '/'), Astro.site).href;
 ---
 <!doctype html>
@@ -14,6 +18,8 @@ const canonica = new URL(Astro.url.pathname.replace(/\/?$/, '/'), Astro.site).hr
   {indexable ? <link rel="canonical" href={canonica}> : <meta name="robots" content="noindex">}
   {alternoMd && <link rel="alternate" type="text/markdown" href={alternoMd}>}
   {alternoJson && <link rel="alternate" type="application/json" href={alternoJson}>}
+  {google && <meta name="google-site-verification" content={google}>}
+  {bing && <meta name="msvalidate.01" content={bing}>}
   <link rel="icon" href="data:,">
   {jsonld && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonld).replace(/</g, '\\u003c')} />}
   <style is:global>
@@ -52,7 +58,7 @@ const canonica = new URL(Astro.url.pathname.replace(/\/?$/, '/'), Astro.site).hr
   </main>
   <footer class="nota">
     <p>{AVISO_PRECIO}</p>
-    <p><a href="/llms.txt">Guía para agentes</a> · <a href="/api/servicios.json">Datos en JSON</a></p>
+    <p><a href="/llms.txt">Guía para agentes</a> · <a href="/api/servicios.json">Datos en JSON</a> · <a href="/privacidad/">Privacidad</a></p>
   </footer>
 </body>
 </html>

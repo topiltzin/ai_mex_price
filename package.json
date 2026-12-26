@@ -10,13 +10,21 @@
     "dev": "node scripts/preparar.mjs && astro dev",
     "build": "astro build",
     "preview": "node --env-file=.env dist/server/entry.mjs",
-    "test": "astro build && node tests/verificar.mjs"
+    "test": "astro check && astro build && node tests/verificar.mjs",
+    "demo": "node scripts/demo-agente.mjs"
   },
   "dependencies": {
     "@astrojs/node": "^11.2.2",
     "@astrojs/vercel": "^12.0.3",
     "@electric-sql/pglite": "^0.6.4",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@neondatabase/serverless": "^1.2.2",
-    "astro": "^7.5.3"
+    "astro": "^7.5.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@modelcontextprotocol/client": "^2.6.0",
+    "typescript": "^5.9.3"
   }
 }

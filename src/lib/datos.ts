@@ -6,9 +6,11 @@ import { negociosPublicados } from './db';
 export interface Oficio { slug: string; nombre: string; singular: string; schema: string }
 export interface Servicio { slug: string; oficio: string; nombre: string; unidad: string; descripcion: string }
 export interface Precio { servicio: string; min: number; max: number; nota?: string }
+/** Reglas del negocio para que un agente cotice. Si faltan, solo se publica el rango. */
+export interface Reglas { visita?: number; urgente?: number }
 export interface Negocio {
   slug: string; nombre: string; ejemplo: boolean; oficio: string; descripcion: string;
-  zonas: string[]; horario: string; whatsapp: string | null; actualizado: string; precios: Precio[];
+  zonas: string[]; horario: string; whatsapp: string | null; actualizado: string; precios: Precio[]; cotiza?: Reglas;
 }
 
 export const SITIO = 'Precios PYME Puebla';
@@ -25,7 +27,7 @@ export const serviciosDe = (oficio: string) => servicios.filter((s) => s.oficio 
 
 export const rutaOficio = (o: string) => `/puebla/${o}/`;
 export const rutaServicio = (s: Servicio) => `/puebla/${s.oficio}/${s.slug}/`;
-export const rutaNegocio = (n: Negocio) => `/negocios/${n.slug}/`;
+export const rutaNegocio = (n: Pick<Negocio, 'slug'>) => `/negocios/${n.slug}/`;
 
 const numero = new Intl.NumberFormat('es-MX');
 export const rango = (min: number, max: number) =>
@@ -81,6 +83,12 @@ export async function cargarCatalogo() {
 }
 export type Catalogo = Awaited<ReturnType<typeof cargarCatalogo>>;
 
+const sinAcentos = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+export const atiende = (n: Negocio, zona: string) => {
+  const z = sinAcentos(zona);
+  return n.zonas.some((x) => { const y = sinAcentos(x); return y.includes(z) || z.includes(y); });
+};
+
 export const enlaceWhatsapp = (n: Negocio, servicio?: Servicio) => n.whatsapp
   ? `https://wa.me/${n.whatsapp}?text=${encodeURIComponent(
       `Hola, vi sus precios en ${SITIO}.${servicio ? ` Me interesa: ${servicio.nombre.toLowerCase()}.` : ''}`)}`
@@ -98,8 +106,18 @@ export function negocioPublico(n: Negocio, base: URL) {
       const s = buscarServicio(p.servicio);
       return { servicio: s.slug, nombre: s.nombre, precio_min: p.min, precio_max: p.max, moneda: 'MXN', unidad: s.unidad, nota: p.nota ?? null };
     }),
-    actualizado: n.actualizado, url: new URL(rutaNegocio(n), base).href,
+    acepta_cotizacion: !!n.cotiza, actualizado: n.actualizado, url: new URL(rutaNegocio(n), base).href,
   };
+}
+
+export function ofertasPublicas(c: Catalogo, s: Servicio, base: URL, zona?: string) {
+  return c.ofertasDe(s.slug).filter((o) => !zona || atiende(o.negocio, zona)).map(({ negocio, precio }) => {
+    const { id, nombre, es_ejemplo, zonas, horario, contacto, acepta_cotizacion, actualizado, url } = negocioPublico(negocio, base);
+    return {
+      negocio: id, nombre, es_ejemplo, precio_min: precio.min, precio_max: precio.max, moneda: 'MXN', unidad: s.unidad, nota: precio.nota ?? null,
+      zonas, horario, contacto: { ...contacto, enlace: enlaceWhatsapp(negocio, s) }, acepta_cotizacion, actualizado, url,
+    };
+  });
 }
 
 export function servicioPublico(c: Catalogo, s: Servicio, base: URL) {
@@ -112,8 +130,8 @@ export function servicioPublico(c: Catalogo, s: Servicio, base: URL) {
   };
 }
 
-export const json = (datos: unknown) =>
-  new Response(JSON.stringify(datos, null, 2), { headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+export const json = (datos: unknown, status = 200) =>
+  new Response(JSON.stringify(datos, null, 2), { status, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
 export const markdown = (lineas: string[]) =>
   new Response(lineas.join('\n') + '\n', { headers: { 'Content-Type': 'text/markdown; charset=utf-8' } });
 export const noEncontrado = () =>

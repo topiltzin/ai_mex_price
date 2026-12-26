@@ -27,6 +27,7 @@ const publicados = todos.filter((r) => r.publicada);
 const lineas = (f: Ficha) => [
   buscarOficio(f.oficio).nombre, `WhatsApp: ${f.whatsapp}`, `Zonas: ${f.zonas.join(', ')}`, `Horario: ${f.horario}`,
   ...(f.descripcion ? [f.descripcion] : []),
+  ...(f.cotiza ? [`Acepta cotizaciones. Visita: ${f.cotiza.visita ? `$${f.cotiza.visita}` : 'sin costo'}. Urgencia: ${f.cotiza.urgente ? `+${f.cotiza.urgente}%` : 'a confirmar'}`] : []),
   ...f.precios.map((p) => `${buscarServicio(p.servicio).nombre}: ${rango(p.min, p.max)}${p.nota ? `. ${p.nota}` : ''}`),
 ];
 const saludo = (f: Ficha) => enlaceWhatsapp({ ...f, slug: '', ejemplo: false })!.split('?')[0]

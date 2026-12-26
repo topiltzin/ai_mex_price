@@ -1,0 +1,57 @@
+---
+import Base from '../../../../layouts/Base.astro';
+import { porLlave, cotizacionesDe, responderCotizacion } from '../../../../lib/db';
+import { buscarServicio, rango } from '../../../../lib/datos';
+import { datosDe, estadoDe, VIGENCIA_DIAS } from '../../../../lib/cotizacion';
+import { entero, limpiar, MAX_PRECIO } from '../../../../lib/formulario';
+
+const r = await porLlave(Astro.params.llave ?? '');
+if (!r?.publicada) return Astro.rewrite('/404');
+const volver = `/alta/editar/${Astro.params.llave}/`;
+let error = '';
+if (Astro.request.method === 'POST') {
+  const d = await Astro.request.formData();
+  const accion = d.get('accion');
+  const precio = entero(String(d.get('precio') ?? ''), MAX_PRECIO);
+  if (accion !== 'confirmar' && accion !== 'rechazar') error = 'Acción desconocida.';
+  else if (accion === 'confirmar' && !precio) error = 'Escribe el precio final en pesos, sin centavos.';
+  else if (await responderCotizacion(String(d.get('folio')), r.slug, accion === 'confirmar' ? 'confirmada' : 'rechazada',
+    accion === 'confirmar' ? precio : null, limpiar(String(d.get('mensaje') ?? '')).slice(0, 200), VIGENCIA_DIAS)) return Astro.redirect(`${volver}cotizaciones/?listo`, 303);
+  else error = 'Esta cotización ya se respondió o venció.';
+  Astro.response.status = 400;
+}
+const lista = await cotizacionesDe(r.slug);
+const hora = new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'medium', timeStyle: 'short' });
+const NOMBRE: Record<string, string> = { confirmada: 'Confirmada', rechazada: 'Rechazada', vencida: 'Vencida', preliminar: 'Por responder' };
+---
+<Base titulo="Cotizaciones" descripcion="Página privada" indexable={false} ejemplo={false}>
+  <p class="nota"><a href={volver}>{r.publicada.nombre}</a></p>
+  <h1>Cotizaciones</h1>
+  <p>Estas solicitudes llegaron por asistentes de IA, que dieron un rango con tus precios. Confirma el precio final o recházalas.</p>
+  {error && <p class="error" role="alert">{error}</p>}
+  {Astro.url.searchParams.has('listo') && !error && <p role="status"><strong>Respuesta guardada.</strong> El asistente la verá al consultar el folio.</p>}
+  {!lista.length && <p>Todavía no hay solicitudes.</p>}
+  <ul class="lista">
+    {lista.map((c) => { const d = datosDe(c); const estado = estadoDe(c); return (
+      <li>
+        <div class="fila"><h2>{buscarServicio(d.servicio).nombre} x {d.cantidad}</h2><span class="precio">{c.precio_final ? rango(c.precio_final, c.precio_final) : rango(d.calculo.min, d.calculo.max)}</span></div>
+        <p class="nota">{NOMBRE[estado]}. {hora.format(c.creado)}. Folio {c.folio}</p>
+        <p>{d.zona ? `Zona: ${d.zona}.` : 'Sin zona indicada.'}{d.urgente && ' Urgente.'}{d.detalles && ` ${d.detalles}`}</p>
+        {estado === 'preliminar' && <form method="post">
+          <input type="hidden" name="folio" value={c.folio}>
+          <label>Precio final en pesos <input name="precio" inputmode="numeric"></label>
+          <label>Mensaje (opcional) <input name="mensaje" maxlength="200" placeholder="Puedo ir mañana a las 10"></label>
+          <button class="boton" name="accion" value="confirmar">Confirmar precio</button>
+          <button class="boton claro" name="accion" value="rechazar">Rechazar</button>
+        </form>}
+        {c.mensaje && <p>Tu mensaje: {c.mensaje}</p>}
+      </li>); })}
+  </ul>
+</Base>
+<style>
+  h2 { font-size: 1.1rem; margin: 0; }
+  label { display: block; margin-top: .6rem; }
+  input { display: block; width: 100%; margin-top: .25rem; padding: .65rem .75rem; font: inherit; border: 1px solid #7b869d; border-radius: .4rem; }
+  button { font: inherit; font-weight: 600; border: 1px solid var(--azul); margin: .9rem .5rem .25rem 0; cursor: pointer; }
+  .claro { background: #fff; color: var(--azul); }
+</style>

@@ -22,7 +22,9 @@ export const onRequest = defineMiddleware(async ({ url, request }, next) => {
   const r = await next();
   r.headers.set('X-Content-Type-Options', 'nosniff');
   r.headers.set('X-Frame-Options', 'DENY');
-  if (admin || url.pathname.startsWith('/alta')) {
+  const datosAbiertos = /^\/(api\/|mcp|openapi\.json)/.test(url.pathname);
+  if (datosAbiertos) r.headers.set('Access-Control-Allow-Origin', '*');
+  if (admin || /^\/(alta|mcp|api\/cotizaciones)/.test(url.pathname)) {
     r.headers.set('Cache-Control', 'no-store');
     r.headers.set('Referrer-Policy', 'same-origin');
   } else if (r.status === 200) {

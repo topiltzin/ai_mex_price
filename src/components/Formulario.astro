@@ -54,8 +54,19 @@ const err = (campo: string) => e[campo] ? { 'aria-invalid': 'true' as const, 'ar
         </div>))}
     </fieldset>))}
 
+  <fieldset>
+    <legend>Cotizaciones automáticas (opcional)</legend>
+    <label class="opcion"><input type="checkbox" name="cotiza" value="si" checked={v.cotiza === 'si'}> Acepto que asistentes de IA den un presupuesto preliminar con mis precios. Yo confirmo el precio final.</label>
+    <div class="rango reglas">
+      <label>Costo de visita, en pesos <input name="visita" value={v.visita} inputmode="numeric" placeholder="Sin costo" {...err('visita')}></label>
+      <label>Recargo por urgencia, en % <input name="urgente" value={v.urgente} inputmode="numeric" placeholder="A confirmar" {...err('urgente')}></label>
+    </div>
+    {e.visita && <p class="error" id="error-visita">{e.visita}</p>}
+    {e.urgente && <p class="error" id="error-urgente">{e.urgente}</p>}
+  </fieldset>
+
   <div class="trampa" aria-hidden="true"><label>No llenes este campo <input name="sitio" tabindex="-1" autocomplete="off"></label></div>
-  <label class="opcion"><input type="checkbox" name="permiso" value="si" checked={v.permiso === 'si'} required> Autorizo que estos datos, incluido mi WhatsApp, se publiquen en este sitio y los lean asistentes de IA.</label>
+  <label class="opcion"><input type="checkbox" name="permiso" value="si" checked={v.permiso === 'si'} required> <span>Autorizo que estos datos, incluido mi WhatsApp, se publiquen en este sitio y los lean asistentes de IA. Leí el <a href="/privacidad/">aviso de privacidad</a>.</span></label>
   {e.permiso && <p class="error">{e.permiso}</p>}
   <button class="boton">{boton}</button>
 </form>
@@ -72,6 +83,7 @@ const err = (campo: string) => e[campo] ? { 'aria-invalid': 'true' as const, 'ar
   .rango { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
   .trampa { position: absolute; left: -999rem; }
   button { border: 0; font-size: inherit; font-family: inherit; margin-top: 1rem; cursor: pointer; }
+  @supports selector(:has(a)) { form:not(:has([name=cotiza]:checked)) .reglas { display: none; } }
   /* Muestra solo los servicios del oficio elegido, sin JavaScript. */
   .elige { display: none; }
   @supports selector(:has(a)) {
