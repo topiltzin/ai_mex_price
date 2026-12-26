@@ -1,0 +1,75 @@
+---
+import Base from '../layouts/Base.astro';
+import { registros, aprobar, rechazar, borrar, renovarLlave, type Ficha } from '../lib/db';
+import { buscarOficio, buscarServicio, rango, enlaceWhatsapp } from '../lib/datos';
+
+let mensaje = '';
+let enlace = '';
+if (Astro.request.method === 'POST') {
+  const datos = await Astro.request.formData();
+  const id = Number(datos.get('id'));
+  switch (datos.get('accion')) {
+    case 'aprobar':
+      mensaje = await aprobar(id, String(datos.get('vista'))) ? 'Negocio publicado.' : 'El dueño cambió los datos mientras revisabas. Revísalos otra vez.';
+      break;
+    case 'rechazar': await rechazar(id); mensaje = 'Solicitud rechazada.'; break;
+    case 'borrar': await borrar(id); mensaje = 'Negocio borrado.'; break;
+    case 'enlace':
+      enlace = new URL(`/alta/editar/${await renovarLlave(id)}/`, Astro.url).href;
+      mensaje = 'Enlace nuevo creado. El anterior ya no funciona. Cópialo ahora, porque no se vuelve a mostrar:';
+      break;
+    default: return new Response('Acción desconocida.\n', { status: 400 });
+  }
+}
+const todos = await registros();
+const pendientes = todos.filter((r) => r.pendiente);
+const publicados = todos.filter((r) => r.publicada);
+const lineas = (f: Ficha) => [
+  buscarOficio(f.oficio).nombre, `WhatsApp: ${f.whatsapp}`, `Zonas: ${f.zonas.join(', ')}`, `Horario: ${f.horario}`,
+  ...(f.descripcion ? [f.descripcion] : []),
+  ...f.precios.map((p) => `${buscarServicio(p.servicio).nombre}: ${rango(p.min, p.max)}${p.nota ? `. ${p.nota}` : ''}`),
+];
+const saludo = (f: Ficha) => enlaceWhatsapp({ ...f, slug: '', ejemplo: false })!.split('?')[0]
+  + `?text=${encodeURIComponent(`Hola, recibimos el alta de ${f.nombre}. ¿Confirmas que es tu negocio y que los precios son correctos?`)}`;
+---
+<Base titulo="Revisar negocios" descripcion="Página privada" indexable={false} ejemplo={false}>
+  <h1>Revisar negocios</h1>
+  {mensaje && <div class="aviso" role="status"><p>{mensaje}</p>{enlace && <p class="enlace">{enlace}</p>}</div>}
+  <h2>Por revisar ({pendientes.length})</h2>
+  {!pendientes.length && <p>No hay solicitudes pendientes.</p>}
+  <ul class="lista">
+    {pendientes.map((r) => { const f = r.pendiente!; const antes = r.publicada && [r.publicada.nombre, ...lineas(r.publicada)]; return (
+      <li>
+        <h3>{f.nombre}</h3>
+        <p class="nota">{antes ? 'Cambio a un negocio publicado. Lo nuevo está en negritas.' : 'Negocio nuevo.'}</p>
+        <ul>{lineas(f).map((l) => <li>{antes && !antes.includes(l) ? <strong>{l}</strong> : l}</li>)}</ul>
+        {antes && <details><summary>Ver lo publicado hoy</summary><ul>{antes.map((l) => <li>{l}</li>)}</ul></details>}
+        <p><a href={saludo(f)} target="_blank" rel="noreferrer">Confirmar por WhatsApp</a></p>
+        <form method="post" class="acciones">
+          <input type="hidden" name="id" value={r.id}><input type="hidden" name="vista" value={JSON.stringify(f)}>
+          <button class="boton" name="accion" value="aprobar">Publicar</button>
+          <button class="boton claro" name="accion" value="rechazar">Rechazar</button>
+        </form>
+      </li>); })}
+  </ul>
+  <h2>Publicados ({publicados.length})</h2>
+  <ul class="lista">
+    {publicados.map((r) => (
+      <li>
+        <h3><a href={`/negocios/${r.slug}/`}>{r.publicada!.nombre}</a></h3>
+        <p class="nota">Precios del {r.publicada!.actualizado}</p>
+        <details><summary>Más acciones</summary>
+          <form method="post" class="acciones"><input type="hidden" name="id" value={r.id}>
+            <button class="boton claro" name="accion" value="enlace">Crear enlace nuevo para el dueño</button>
+            <button class="boton claro" name="accion" value="borrar">Borrar para siempre</button>
+          </form></details>
+      </li>))}
+  </ul>
+</Base>
+<style>
+  .acciones { display: flex; flex-wrap: wrap; gap: .75rem; margin: .75rem 0 .25rem; }
+  button { font: inherit; font-weight: 600; border: 1px solid var(--azul); cursor: pointer; }
+  .claro { background: #fff; color: var(--azul); }
+  summary { cursor: pointer; }
+  .enlace { overflow-wrap: anywhere; font-weight: 600; }
+</style>

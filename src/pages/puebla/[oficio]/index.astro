@@ -1,0 +1,20 @@
+---
+import Base from '../../../layouts/Base.astro';
+import ListaServicios from '../../../components/ListaServicios.astro';
+import { SITIO, oficios, serviciosDe, rutaNegocio, cargarCatalogo } from '../../../lib/datos';
+const o = oficios.find((x) => x.slug === Astro.params.oficio);
+if (!o) return Astro.rewrite('/404');
+const catalogo = await cargarCatalogo();
+const indexable = catalogo.oficioIndexable(o.slug);
+const lista = catalogo.delOficio(o.slug);
+---
+<Base titulo={`${o.nombre} en Puebla: precios por servicio | ${SITIO}`}
+  descripcion={`Cuánto cobra un ${o.singular} en Puebla por servicio, con negocios, zonas y contacto.`}
+  indexable={indexable} alternoJson="/api/servicios.json">
+  <h1>{o.nombre} en Puebla: precios por servicio</h1>
+  <ListaServicios servicios={serviciosDe(o.slug)} catalogo={catalogo} />
+  <h2>Negocios</h2>
+  <ul class="lista">
+    {lista.map((n) => <li><h3><a href={rutaNegocio(n)}>{n.nombre}</a></h3><p class="nota">{n.zonas.join(', ')}</p></li>)}
+  </ul>
+</Base>

@@ -1,0 +1,82 @@
+---
+import { oficios, serviciosDe } from '../lib/datos';
+import type { Valores } from '../lib/formulario';
+interface Props { valores: Valores; errores: Valores | null; boton: string }
+const { valores: v, errores, boton } = Astro.props;
+const e = errores ?? {};
+const err = (campo: string) => e[campo] ? { 'aria-invalid': 'true' as const, 'aria-describedby': `error-${campo}` } : {};
+---
+{errores && <p class="error" role="alert">Revisa los campos marcados. No se ha guardado nada todavía.</p>}
+<form method="post">
+  <label for="nombre">Nombre del negocio</label>
+  <input id="nombre" name="nombre" value={v.nombre} maxlength="60" required autocomplete="organization" {...err('nombre')}>
+  {e.nombre && <p class="error" id="error-nombre">{e.nombre}</p>}
+
+  <label for="whatsapp">WhatsApp</label>
+  <input id="whatsapp" name="whatsapp" value={v.whatsapp} type="tel" inputmode="tel" placeholder="222 123 4567" required autocomplete="tel-national" {...err('whatsapp')}>
+  {e.whatsapp && <p class="error" id="error-whatsapp">{e.whatsapp}</p>}
+
+  <label for="zonas">Zonas donde trabajas, separadas por comas</label>
+  <input id="zonas" name="zonas" value={v.zonas} maxlength="200" placeholder="Centro, La Paz, Cholula" required {...err('zonas')}>
+  {e.zonas && <p class="error" id="error-zonas">{e.zonas}</p>}
+
+  <label for="horario">Horario</label>
+  <input id="horario" name="horario" value={v.horario} maxlength="80" placeholder="Lunes a sábado, 9:00 a 18:00" required {...err('horario')}>
+  {e.horario && <p class="error" id="error-horario">{e.horario}</p>}
+
+  <label for="descripcion">Descripción corta (opcional)</label>
+  <input id="descripcion" name="descripcion" value={v.descripcion} maxlength="200" {...err('descripcion')}>
+  {e.descripcion && <p class="error" id="error-descripcion">{e.descripcion}</p>}
+
+  <fieldset>
+    <legend>Oficio</legend>
+    {oficios.map((o) => <label class="opcion"><input type="radio" name="oficio" value={o.slug} checked={v.oficio === o.slug} required> {o.singular[0].toUpperCase() + o.singular.slice(1)}</label>)}
+    {e.oficio && <p class="error">{e.oficio}</p>}
+  </fieldset>
+
+  <p class="nota elige">Elige tu oficio para ver los servicios.</p>
+  {oficios.map((o) => (
+    <fieldset class={`servicios ${o.slug}`}>
+      <legend>Tus precios en pesos</legend>
+      <p class="nota">Llena solo los servicios que ofreces.</p>
+      {e.precios && <p class="error">{e.precios}</p>}
+      {serviciosDe(o.slug).map((s) => (
+        <div class="servicio">
+          <h3>{s.nombre} <span class="nota">{s.unidad}</span></h3>
+          <p class="nota">{s.descripcion}</p>
+          <div class="rango">
+            <label>Desde <input name={`min-${s.slug}`} value={v[`min-${s.slug}`]} inputmode="numeric" {...err(`min-${s.slug}`)}></label>
+            <label>Hasta <input name={`max-${s.slug}`} value={v[`max-${s.slug}`]} inputmode="numeric"></label>
+          </div>
+          {e[`min-${s.slug}`] && <p class="error" id={`error-min-${s.slug}`}>{e[`min-${s.slug}`]}</p>}
+          <label>Nota (opcional) <input name={`nota-${s.slug}`} value={v[`nota-${s.slug}`]} maxlength="120" placeholder="Materiales aparte" {...err(`nota-${s.slug}`)}></label>
+          {e[`nota-${s.slug}`] && <p class="error" id={`error-nota-${s.slug}`}>{e[`nota-${s.slug}`]}</p>}
+        </div>))}
+    </fieldset>))}
+
+  <div class="trampa" aria-hidden="true"><label>No llenes este campo <input name="sitio" tabindex="-1" autocomplete="off"></label></div>
+  <label class="opcion"><input type="checkbox" name="permiso" value="si" checked={v.permiso === 'si'} required> Autorizo que estos datos, incluido mi WhatsApp, se publiquen en este sitio y los lean asistentes de IA.</label>
+  {e.permiso && <p class="error">{e.permiso}</p>}
+  <button class="boton">{boton}</button>
+</form>
+<style>
+  form > label, .servicio > label { display: block; margin-top: 1.1rem; font-weight: 600; }
+  input:not([type=radio], [type=checkbox]) { display: block; width: 100%; margin-top: .25rem; padding: .65rem .75rem; font: inherit; color: inherit; background: #fff; border: 1px solid #7b869d; border-radius: .4rem; }
+  input:focus-visible, button:focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
+  input[aria-invalid] { border-color: #a61b1b; }
+  fieldset { border: 0; margin: 1.5rem 0 0; padding: 0; min-width: 0; }
+  legend { padding: 0; font-weight: 700; font-size: 1.15rem; }
+  .opcion, form > .opcion { display: flex; gap: .6rem; align-items: baseline; padding: .45rem 0; font-weight: 400; }
+  .servicio { padding: 1rem 0; border-bottom: 1px solid var(--linea); }
+  .servicio > label, .rango label { font-weight: 400; margin-top: .6rem; }
+  .rango { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .trampa { position: absolute; left: -999rem; }
+  button { border: 0; font-size: inherit; font-family: inherit; margin-top: 1rem; cursor: pointer; }
+  /* Muestra solo los servicios del oficio elegido, sin JavaScript. */
+  .elige { display: none; }
+  @supports selector(:has(a)) {
+    .servicios { display: none; }
+    form:not(:has([name=oficio]:checked)) .elige { display: block; }
+    form:has([value=plomeros]:checked) .plomeros, form:has([value=electricistas]:checked) .electricistas { display: block; }
+  }
+</style>

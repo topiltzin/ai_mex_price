@@ -1,0 +1,40 @@
+[
+  {
+    "slug": "plomeria-ejemplo-uno", "nombre": "Plomería Ejemplo Uno", "ejemplo": true, "oficio": "plomeros",
+    "descripcion": "Negocio ficticio que muestra cómo se verá una ficha.",
+    "zonas": ["Centro", "La Paz", "Huexotitla"], "horario": "Lunes a sábado, 9:00 a 18:00", "whatsapp": null, "actualizado": "2026-12-26",
+    "precios": [
+      { "servicio": "destapar-drenaje", "min": 400, "max": 900, "nota": "El precio sube si hay que romper piso." },
+      { "servicio": "reparar-fuga-de-agua", "min": 350, "max": 800 },
+      { "servicio": "instalar-boiler", "min": 700, "max": 1500 }
+    ]
+  },
+  {
+    "slug": "plomeria-ejemplo-dos", "nombre": "Plomería Ejemplo Dos", "ejemplo": true, "oficio": "plomeros",
+    "descripcion": "Negocio ficticio que muestra cómo se verá una ficha.",
+    "zonas": ["Angelópolis", "Cholula"], "horario": "Todos los días, 8:00 a 20:00", "whatsapp": null, "actualizado": "2026-12-26",
+    "precios": [
+      { "servicio": "destapar-drenaje", "min": 500, "max": 1200 },
+      { "servicio": "reparar-fuga-de-agua", "min": 450, "max": 1000, "nota": "Materiales aparte." }
+    ]
+  },
+  {
+    "slug": "electricista-ejemplo-uno", "nombre": "Electricista Ejemplo Uno", "ejemplo": true, "oficio": "electricistas",
+    "descripcion": "Negocio ficticio que muestra cómo se verá una ficha.",
+    "zonas": ["Centro", "Amalucan"], "horario": "Lunes a viernes, 9:00 a 19:00", "whatsapp": null, "actualizado": "2026-12-26",
+    "precios": [
+      { "servicio": "instalar-contacto-o-apagador", "min": 150, "max": 300 },
+      { "servicio": "reparar-corto-circuito", "min": 400, "max": 1200, "nota": "Incluye revisión." },
+      { "servicio": "instalar-lampara", "min": 200, "max": 450 }
+    ]
+  },
+  {
+    "slug": "electricista-ejemplo-dos", "nombre": "Electricista Ejemplo Dos", "ejemplo": true, "oficio": "electricistas",
+    "descripcion": "Negocio ficticio que muestra cómo se verá una ficha.",
+    "zonas": ["Angelópolis", "La Paz"], "horario": "Lunes a sábado, 8:00 a 18:00", "whatsapp": null, "actualizado": "2026-12-26",
+    "precios": [
+      { "servicio": "reparar-corto-circuito", "min": 500, "max": 1500 },
+      { "servicio": "instalar-lampara", "min": 250, "max": 600 }
+    ]
+  }
+]

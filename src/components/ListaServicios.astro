@@ -1,0 +1,11 @@
+---
+import { rutaServicio, rango, type Catalogo, type Servicio } from '../lib/datos';
+const { servicios, catalogo } = Astro.props as { servicios: Servicio[]; catalogo: Catalogo };
+---
+<ul class="lista">
+  {servicios.map((s) => { const r = catalogo.resumenDe(s.slug); return (
+    <li class="fila">
+      <a href={rutaServicio(s)}>{s.nombre}</a>
+      {r ? <span><span class="precio">{rango(r.min, r.max)}</span> <span class="nota">{s.unidad}{r.ejemplo && ' (ejemplo)'}</span></span> : <span class="nota">Sin precios todavía</span>}
+    </li>); })}
+</ul>

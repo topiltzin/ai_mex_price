@@ -1,0 +1,40 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { SITIO, servicios, buscarOficio, rutaOficio, rutaServicio, rutaNegocio, rango, fecha, enlaceWhatsapp, cargarCatalogo } from '../../../lib/datos';
+const s = servicios.find((x) => x.slug === Astro.params.servicio && x.oficio === Astro.params.oficio);
+if (!s) return Astro.rewrite('/404');
+const catalogo = await cargarCatalogo();
+const o = buscarOficio(s.oficio);
+const r = catalogo.resumenDe(s.slug);
+const ofertas = catalogo.ofertasDe(s.slug);
+const indexable = catalogo.servicioIndexable(s.slug);
+// Sin datos estructurados mientras los negocios sean ficticios.
+const jsonld = indexable && r ? {
+  '@context': 'https://schema.org', '@type': 'Service', name: `${s.nombre} en Puebla`, description: s.descripcion, serviceType: s.nombre,
+  areaServed: { '@type': 'City', name: 'Puebla' }, url: new URL(rutaServicio(s), Astro.site).href,
+  offers: { '@type': 'AggregateOffer', priceCurrency: 'MXN', lowPrice: r.min, highPrice: r.max, offerCount: r.negocios },
+} : undefined;
+---
+<Base titulo={`${s.nombre} en Puebla: precio | ${SITIO}`}
+  descripcion={r ? `${s.nombre} en Puebla cuesta de ${rango(r.min, r.max)} ${s.unidad}.` : s.descripcion}
+  indexable={indexable} ejemplo={r?.ejemplo} jsonld={jsonld}
+  alternoMd={`${rutaServicio(s).slice(0, -1)}.md`} alternoJson={`/api/servicios/${s.slug}.json`}>
+  <p class="nota"><a href={rutaOficio(o.slug)}>{o.nombre} en Puebla</a></p>
+  <h1>¿Cuánto cuesta {s.nombre.toLowerCase()} en Puebla?</h1>
+  {r ? <>
+    <p class="cifra">{rango(r.min, r.max)}</p>
+    <p class="nota">{s.unidad}, según {r.negocios} {r.negocios === 1 ? 'negocio' : 'negocios'}. Actualizado el {fecha(r.actualizado)}.</p>
+  </> : <p>Todavía no hay negocios con precio para este servicio.</p>}
+  <p>{s.descripcion}</p>
+  {ofertas.length > 0 && <>
+    <h2>Negocios y precios</h2>
+    <ul class="lista">
+      {ofertas.map(({ negocio: n, precio: p }) => { const wa = enlaceWhatsapp(n, s); return (
+        <li>
+          <div class="fila"><h3><a href={rutaNegocio(n)}>{n.nombre}</a></h3><span class="precio">{rango(p.min, p.max)}</span></div>
+          <p class="nota">{n.zonas.join(', ')}. {n.horario}.{p.nota && ` ${p.nota}`}</p>
+          {wa && <a href={wa}>Pedir presupuesto por WhatsApp</a>}
+        </li>); })}
+    </ul>
+  </>}
+</Base>

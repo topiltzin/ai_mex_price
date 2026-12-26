@@ -1,0 +1,8 @@
+[
+  { "slug": "destapar-drenaje", "oficio": "plomeros", "nombre": "Destapar drenaje", "unidad": "por servicio", "descripcion": "Destape de drenaje, coladera o WC con guía manual o eléctrica." },
+  { "slug": "reparar-fuga-de-agua", "oficio": "plomeros", "nombre": "Reparar fuga de agua", "unidad": "por servicio", "descripcion": "Localización y reparación de una fuga visible en tubería, llave o conexión." },
+  { "slug": "instalar-boiler", "oficio": "plomeros", "nombre": "Instalar boiler", "unidad": "por equipo", "descripcion": "Mano de obra para instalar un calentador de agua. No incluye el equipo." },
+  { "slug": "instalar-contacto-o-apagador", "oficio": "electricistas", "nombre": "Instalar contacto o apagador", "unidad": "por pieza", "descripcion": "Instalación o cambio de un contacto o apagador con cableado existente." },
+  { "slug": "reparar-corto-circuito", "oficio": "electricistas", "nombre": "Reparar corto circuito", "unidad": "por servicio", "descripcion": "Diagnóstico y reparación de un corto circuito en casa o local." },
+  { "slug": "instalar-lampara", "oficio": "electricistas", "nombre": "Instalar lámpara", "unidad": "por pieza", "descripcion": "Montaje y conexión de una lámpara o luminaria en una salida existente." }
+]

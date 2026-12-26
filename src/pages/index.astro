@@ -1,0 +1,13 @@
+---
+import Base from '../layouts/Base.astro';
+import ListaServicios from '../components/ListaServicios.astro';
+import { SITIO, oficios, serviciosDe, rutaOficio, cargarCatalogo } from '../lib/datos';
+const catalogo = await cargarCatalogo();
+---
+<Base titulo={`Precios de plomeros y electricistas en Puebla | ${SITIO}`}
+  descripcion="Rangos de precio por servicio y contacto directo de plomeros y electricistas en Puebla."
+  indexable={catalogo.sitioIndexable} alternoMd="/llms.txt" alternoJson="/api/servicios.json">
+  <h1>Cuánto cobra un plomero o electricista en Puebla</h1>
+  <p>Rangos de precio publicados por cada negocio, con su zona y contacto directo.</p>
+  {oficios.map((o) => <><h2><a href={rutaOficio(o.slug)}>{o.nombre} en Puebla</a></h2><ListaServicios servicios={serviciosDe(o.slug)} catalogo={catalogo} /></>)}
+</Base>

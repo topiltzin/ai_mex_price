@@ -1,0 +1,37 @@
+---
+import Base from '../../layouts/Base.astro';
+import { SITIO, cargarCatalogo, buscarOficio, buscarServicio, rutaNegocio, rutaOficio, rutaServicio, rango, fecha, enlaceWhatsapp } from '../../lib/datos';
+const n = (await cargarCatalogo()).negocios.find((x) => x.slug === Astro.params.slug);
+if (!n) return Astro.rewrite('/404');
+const o = buscarOficio(n.oficio);
+const wa = enlaceWhatsapp(n);
+const jsonld = n.ejemplo ? undefined : {
+  '@context': 'https://schema.org', '@type': o.schema, name: n.nombre, description: n.descripcion,
+  url: new URL(rutaNegocio(n), Astro.site).href, telephone: `+${n.whatsapp}`,
+  address: { '@type': 'PostalAddress', addressLocality: 'Puebla', addressRegion: 'Puebla', addressCountry: 'MX' },
+  areaServed: n.zonas.map((z) => ({ '@type': 'Place', name: `${z}, Puebla` })),
+  hasOfferCatalog: { '@type': 'OfferCatalog', name: 'Servicios', itemListElement: n.precios.map((p) => ({
+    '@type': 'Offer', itemOffered: { '@type': 'Service', name: buscarServicio(p.servicio).nombre },
+    priceSpecification: { '@type': 'PriceSpecification', priceCurrency: 'MXN', minPrice: p.min, maxPrice: p.max },
+  })) },
+};
+---
+<Base titulo={`${n.nombre}: precios y contacto en Puebla | ${SITIO}`}
+  descripcion={`Precios de ${n.nombre}, ${o.singular} en Puebla. Zonas: ${n.zonas.join(', ')}.`}
+  indexable={!n.ejemplo} jsonld={jsonld} alternoJson={`/api/negocios/${n.slug}.json`}>
+  <p class="nota"><a href={rutaOficio(o.slug)}>{o.nombre} en Puebla</a></p>
+  <h1>{n.nombre}</h1>
+  <p>{n.descripcion}</p>
+  <dl>
+    <dt>Zonas</dt><dd>{n.zonas.join(', ')}</dd>
+    <dt>Horario</dt><dd>{n.horario}</dd>
+    <dt>Actualizado</dt><dd>{fecha(n.actualizado)}</dd>
+  </dl>
+  <p>{wa ? <a class="boton" href={wa}>Pedir presupuesto por WhatsApp</a> : <span class="nota">Aquí irá el botón de WhatsApp de un negocio real.</span>}</p>
+  <h2>Precios</h2>
+  <ul class="lista">
+    {n.precios.map((p) => { const s = buscarServicio(p.servicio); return (
+      <li><div class="fila"><h3><a href={rutaServicio(s)}>{s.nombre}</a></h3><span><span class="precio">{rango(p.min, p.max)}</span> <span class="nota">{s.unidad}</span></span></div>
+        {p.nota && <p class="nota">{p.nota}</p>}</li>); })}
+  </ul>
+</Base>

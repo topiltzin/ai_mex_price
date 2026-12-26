@@ -1,0 +1,58 @@
+---
+import { SITIO, AVISO_EJEMPLO, AVISO_PRECIO } from '../lib/datos';
+interface Props { titulo: string; descripcion: string; indexable: boolean; ejemplo?: boolean; alternoMd?: string; alternoJson?: string; jsonld?: object }
+const { titulo, descripcion, indexable, ejemplo = !indexable, alternoMd, alternoJson, jsonld } = Astro.props;
+const canonica = new URL(Astro.url.pathname.replace(/\/?$/, '/'), Astro.site).href;
+---
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{titulo}</title>
+  <meta name="description" content={descripcion}>
+  {indexable ? <link rel="canonical" href={canonica}> : <meta name="robots" content="noindex">}
+  {alternoMd && <link rel="alternate" type="text/markdown" href={alternoMd}>}
+  {alternoJson && <link rel="alternate" type="application/json" href={alternoJson}>}
+  <link rel="icon" href="data:,">
+  {jsonld && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonld).replace(/</g, '\\u003c')} />}
+  <style is:global>
+    :root { color-scheme: light; --azul: #17408b; --tinta: #17202e; --suave: #55607a; --linea: #d5dbe7; --aviso: #fff3cf; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 1.0625rem/1.55 system-ui, sans-serif; color: var(--tinta); background: #fff; }
+    header, main, footer { max-width: 44rem; margin: 0 auto; padding: 0 1.25rem; }
+    header { padding-top: 1.25rem; }
+    header a { font-weight: 700; text-decoration: none; }
+    main { padding-top: 1.5rem; padding-bottom: 2.5rem; }
+    a { color: var(--azul); text-underline-offset: .15em; }
+    a:focus-visible { outline: 3px solid var(--azul); outline-offset: 3px; }
+    h1 { font-size: clamp(1.75rem, 6vw, 2.4rem); line-height: 1.15; letter-spacing: -.02em; margin: .5rem 0 .75rem; text-wrap: balance; }
+    h2 { font-size: 1.3rem; line-height: 1.25; margin: 2.25rem 0 .5rem; }
+    h3 { font-size: 1.0625rem; margin: 0; }
+    p { margin: .5rem 0; }
+    ul.lista { list-style: none; margin: .75rem 0; padding: 0; border-top: 1px solid var(--linea); }
+    ul.lista > li { padding: .85rem 0; border-bottom: 1px solid var(--linea); }
+    .fila { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem 1.5rem; }
+    .precio { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .cifra { font-size: clamp(1.5rem, 6vw, 2rem); font-weight: 700; color: var(--azul); margin: 1rem 0 0; font-variant-numeric: tabular-nums; }
+    .nota { color: var(--suave); font-size: .95rem; }
+    .aviso { background: var(--aviso); padding: .7rem 1rem; border-radius: .4rem; }
+    .boton { display: inline-block; background: var(--azul); color: #fff; padding: .7rem 1.1rem; border-radius: .4rem; font-weight: 600; text-decoration: none; }
+    dl { display: grid; grid-template-columns: max-content 1fr; gap: .35rem 1.25rem; }
+    dt { color: var(--suave); } dd { margin: 0; }
+    .error { color: #a61b1b; margin: .3rem 0; }
+    footer { border-top: 1px solid var(--linea); padding-top: 1rem; padding-bottom: 2rem; }
+  </style>
+</head>
+<body>
+  <header class="fila"><a href="/">{SITIO}</a> <a href="/alta/">Da de alta tu negocio</a></header>
+  <main>
+    {ejemplo && <p class="aviso">{AVISO_EJEMPLO}</p>}
+    <slot />
+  </main>
+  <footer class="nota">
+    <p>{AVISO_PRECIO}</p>
+    <p><a href="/llms.txt">Guía para agentes</a> · <a href="/api/servicios.json">Datos en JSON</a></p>
+  </footer>
+</body>
+</html>

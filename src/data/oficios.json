@@ -1,0 +1,4 @@
+[
+  { "slug": "plomeros", "nombre": "Plomeros", "singular": "plomero", "schema": "Plumber" },
+  { "slug": "electricistas", "nombre": "Electricistas", "singular": "electricista", "schema": "Electrician" }
+]

@@ -1,0 +1,39 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Formulario from '../../../components/Formulario.astro';
+import { porLlave, proponerCambio } from '../../../lib/db';
+import { validar, valoresDe, valoresDeFicha, type Valores } from '../../../lib/formulario';
+
+const r = await porLlave(Astro.params.llave ?? '');
+if (!r) return Astro.rewrite('/404');
+let valores: Valores = valoresDeFicha((r.pendiente ?? r.publicada)!);
+let errores: Valores | null = null;
+if (Astro.request.method === 'POST') {
+  valores = valoresDe(await Astro.request.formData());
+  const v = validar(valores);
+  errores = v.errores;
+  if (v.ficha) {
+    await proponerCambio(r.id, v.ficha);
+    return Astro.redirect(`${Astro.url.pathname}?guardado`, 303);
+  }
+  Astro.response.status = 400;
+}
+const nuevo = Astro.url.searchParams.has('nuevo') && !errores;
+const guardado = Astro.url.searchParams.has('guardado') && !errores;
+const enlace = new URL(Astro.url.pathname, Astro.url).href;
+const estado = !r.publicada ? 'Tu negocio está en revisión y todavía no se publica.'
+  : r.pendiente ? 'Tus cambios están en revisión. Mientras tanto se muestran los datos anteriores.'
+  : 'Tu negocio está publicado.';
+---
+<Base titulo="Actualiza tu negocio" descripcion="Página privada" indexable={false} ejemplo={false}>
+  <h1>{nuevo ? 'Recibimos tu negocio' : 'Actualiza tu negocio'}</h1>
+  {guardado && <p role="status"><strong>Guardamos tus cambios.</strong></p>}
+  <p>{estado}</p>
+  <div class="aviso">
+    <p><strong>Guarda este enlace privado.</strong> Con él cambias tus precios cuando quieras. No lo compartas, porque quien lo tenga puede proponer cambios.</p>
+    <p class="enlace"><a href={Astro.url.pathname}>{enlace}</a></p>
+  </div>
+  {nuevo ? <p><a href={Astro.url.pathname}>Revisar o corregir mis datos</a></p>
+    : <Formulario valores={valores} errores={errores} boton="Enviar cambios a revisión" />}
+</Base>
+<style>.enlace { overflow-wrap: anywhere; }</style>

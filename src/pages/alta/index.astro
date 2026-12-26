@@ -1,0 +1,32 @@
+---
+import Base from '../../layouts/Base.astro';
+import Formulario from '../../components/Formulario.astro';
+import { SITIO, cargarCatalogo } from '../../lib/datos';
+import { crear } from '../../lib/db';
+import { validar, valoresDe, type Valores } from '../../lib/formulario';
+
+let valores: Valores = {};
+let errores: Valores | null = null;
+let lleno = false;
+if (Astro.request.method === 'POST') {
+  valores = valoresDe(await Astro.request.formData());
+  // Campo invisible para personas: si viene lleno, lo mandó un robot.
+  if (valores.sitio) return new Response('Solicitud no válida.\n', { status: 400 });
+  const r = validar(valores);
+  errores = r.errores;
+  if (r.ficha) {
+    const llave = await crear(r.ficha);
+    if (llave) return Astro.redirect(`/alta/editar/${llave}/?nuevo`, 303);
+    lleno = true;
+  }
+  Astro.response.status = lleno ? 503 : 400;
+}
+const { sitioIndexable } = await cargarCatalogo();
+---
+<Base titulo={`Da de alta tu negocio | ${SITIO}`} descripcion="Publica gratis tus servicios y precios de plomería o electricidad en Puebla."
+  indexable={sitioIndexable} ejemplo={false}>
+  <h1>Da de alta tu negocio</h1>
+  <p>Publica tus precios para que te encuentren personas y asistentes de IA. Revisamos cada negocio antes de publicarlo.</p>
+  {lleno && <p class="error" role="alert">Tenemos muchas altas por revisar y no pudimos guardar la tuya. Inténtalo más tarde.</p>}
+  <Formulario valores={valores} errores={errores} boton="Enviar a revisión" />
+</Base>
